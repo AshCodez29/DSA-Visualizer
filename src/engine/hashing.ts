@@ -25,16 +25,16 @@ export function getHashCode(language:'C'|'C++',strategy:HashStrategy,size:number
  if(strategy==='Separate chaining'){
   const node=cpp?['struct Node {','    int key; Node* next;','};','Node* table[MAX] = {NULL};']:['struct Node {','    int key; struct Node* next;','};','struct Node* table[MAX] = {NULL};'];
   const funcs=cpp?[
-   'int hash(int key) { return ((key % tableSize) + tableSize) % tableSize; }',
-   'void insert(int key) {','    int i = hash(key); Node* p = table[i];','    while (p != NULL) { if (p->key == key) return; p = p->next; }','    Node* node = new Node(); node->key = key; node->next = table[i]; table[i] = node;','}',
-   'Node* search(int key) {','    Node* p = table[hash(key)];','    while (p != NULL && p->key != key) p = p->next;','    return p;','}',
-   'void deleteKey(int key) {','    int i = hash(key); Node* p = table[i]; Node* prev = NULL;','    while (p != NULL && p->key != key) { prev = p; p = p->next; }','    if (p == NULL) return;','    if (prev == NULL) table[i] = p->next; else prev->next = p->next;','    delete p;','}',
+   'int hashKey(int key) { return ((key % tableSize) + tableSize) % tableSize; }',
+   'void insert(int key) {','    int i = hashKey(key); Node* p = table[i];','    while (p != NULL) { if (p->key == key) return; p = p->next; }','    Node* node = new Node(); node->key = key; node->next = table[i]; table[i] = node;','}',
+   'Node* search(int key) {','    Node* p = table[hashKey(key)];','    while (p != NULL && p->key != key) p = p->next;','    return p;','}',
+   'void deleteKey(int key) {','    int i = hashKey(key); Node* p = table[i]; Node* prev = NULL;','    while (p != NULL && p->key != key) { prev = p; p = p->next; }','    if (p == NULL) return;','    if (prev == NULL) table[i] = p->next; else prev->next = p->next;','    delete p;','}',
    'void display() {','    for (int i = 0; i < tableSize; i++) {','        cout << i << ": "; Node* p = table[i];','        while (p != NULL) { cout << p->key << " → "; p = p->next; }','        cout << "NULL" << endl;','    }','}'
   ]:[
-   'int hash(int key) { int i = key % tableSize; return i < 0 ? i + tableSize : i; }',
-   'void insert(int key) {','    int i = hash(key); struct Node* p = table[i];','    while (p != NULL) { if (p->key == key) return; p = p->next; }','    struct Node* node = malloc(sizeof(struct Node)); node->key = key; node->next = table[i]; table[i] = node;','}',
-   'struct Node* search(int key) {','    struct Node* p = table[hash(key)];','    while (p != NULL && p->key != key) p = p->next;','    return p;','}',
-   'void deleteKey(int key) {','    int i = hash(key); struct Node* p = table[i]; struct Node* prev = NULL;','    while (p != NULL && p->key != key) { prev = p; p = p->next; }','    if (p == NULL) return;','    if (prev == NULL) table[i] = p->next; else prev->next = p->next;','    free(p);','}',
+   'int hashKey(int key) { int i = key % tableSize; return i < 0 ? i + tableSize : i; }',
+   'void insert(int key) {','    int i = hashKey(key); struct Node* p = table[i];','    while (p != NULL) { if (p->key == key) return; p = p->next; }','    struct Node* node = malloc(sizeof(struct Node)); node->key = key; node->next = table[i]; table[i] = node;','}',
+   'struct Node* search(int key) {','    struct Node* p = table[hashKey(key)];','    while (p != NULL && p->key != key) p = p->next;','    return p;','}',
+   'void deleteKey(int key) {','    int i = hashKey(key); struct Node* p = table[i]; struct Node* prev = NULL;','    while (p != NULL && p->key != key) { prev = p; p = p->next; }','    if (p == NULL) return;','    if (prev == NULL) table[i] = p->next; else prev->next = p->next;','    free(p);','}',
    'void display() {','    for (int i = 0; i < tableSize; i++) {','        printf("%d: ", i); struct Node* p = table[i];','        while (p != NULL) { printf("%d -> ", p->key); p = p->next; }','        printf("NULL\\n");','    }','}'
   ];
   const actionLines=action==='Insert'?[`    insert(${key});`]:action==='Search'?(cpp?[`    cout << (search(${key}) != NULL ? "found" : "not found") << endl;`]:[`    printf("%s\\n", search(${key}) != NULL ? "found" : "not found");`]):action==='Delete'?[`    deleteKey(${key});`]:['    display();'];
@@ -43,13 +43,14 @@ export function getHashCode(language:'C'|'C++',strategy:HashStrategy,size:number
  }
  const declarations=cpp?['int table[MAX];','int state[MAX] = {0};','int tableSize;']:['int table[MAX];','int state[MAX] = {0};','int tableSize;'];
  const funcs=[
-  'int hash(int key) { int i = key % tableSize; return i < 0 ? i + tableSize : i; }',
-  'void insert(int key) {','    int start = hash(key);','    for (int probe = 0; probe < tableSize; probe++) {','        int i = (start + probe) % tableSize;','        if (state[i] == 1 && table[i] == key) return;','        if (state[i] != 1) { table[i] = key; state[i] = 1; return; }','    }','}',
-  'int search(int key) {','    int start = hash(key);','    for (int probe = 0; probe < tableSize; probe++) {','        int i = (start + probe) % tableSize;','        if (state[i] == 0) return -1;','        if (state[i] == 1 && table[i] == key) return i;','    }','    return -1;','}',
+  'int hashKey(int key) { int i = key % tableSize; return i < 0 ? i + tableSize : i; }',
+  'void insert(int key) {','    int start = hashKey(key);','    for (int probe = 0; probe < tableSize; probe++) {','        int i = (start + probe) % tableSize;','        if (state[i] == 1 && table[i] == key) return;','        if (state[i] != 1) { table[i] = key; state[i] = 1; return; }','    }','}',
+  'int search(int key) {','    int start = hashKey(key);','    for (int probe = 0; probe < tableSize; probe++) {','        int i = (start + probe) % tableSize;','        if (state[i] == 0) return -1;','        if (state[i] == 1 && table[i] == key) return i;','    }','    return -1;','}',
   'int deleteKey(int key) {','    int i = search(key);','    if (i < 0) return 0;','    state[i] = 2; return 1;','}',
+  'void display() {','    for (int i = 0; i < tableSize; i++) {',
  ];
  const out=cpp?['        cout << "[" << i << "] ";','        if (state[i] == 0) cout << "EMPTY";','        else if (state[i] == 2) cout << "DELETED";','        else cout << table[i];','        cout << endl;']:['        printf("[%d] ", i);','        if (state[i] == 0) printf("EMPTY");','        else if (state[i] == 2) printf("DELETED");','        else printf("%d", table[i]);','        printf("\\n");'];
- funcs.splice(funcs.length-7,7,'void display() {','    for (int i = 0; i < tableSize; i++) {',...out,'    }','}');
+ funcs.push(...out,'    }','}');
  const actionLines=action==='Insert'?[`    insert(${key});`]:action==='Search'?(cpp?[`    cout << search(${key}) << endl;`]:[`    printf("%d\\n", search(${key}));`]):action==='Delete'?(cpp?[`    cout << (deleteKey(${key}) ? "deleted" : "not found") << endl;`]:[`    printf("%s\\n", deleteKey(${key}) ? "deleted" : "not found");`]):['    display();'];
  const main=['int main() {',`    tableSize = ${size};`,'    for (int i = 0; i < tableSize; i++) { table[i] = 0; state[i] = 0; }',...keys.map(v=>`    insert(${v});`),...actionLines,'    return 0;','}'];
  return [...prefix,'',...declarations,'',...funcs,'',...main];
